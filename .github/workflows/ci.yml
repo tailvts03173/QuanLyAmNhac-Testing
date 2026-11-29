@@ -1,0 +1,46 @@
+name: QuanLyAmNhac CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+    inputs:
+      smoke_only:
+        description: 'Chỉ chạy nhóm test smoke'
+        required: false
+        default: 'false'
+        type: boolean
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: 'maven'
+
+      - name: Run Smoke Tests (group smoke)
+        run: mvn -B test -Dgroups=smoke
+
+      - name: Run Full Unit Tests
+        if: ${{ inputs.smoke_only != true }}
+        run: mvn -B test
+
+      - name: Upload Test Reports to Artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: |
+            target/surefire-reports/
+            test-output/
+          if-no-files-found: warn

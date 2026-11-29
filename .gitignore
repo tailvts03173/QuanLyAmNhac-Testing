@@ -1,0 +1,15 @@
+# Maven / Build
+target/
+build/
+test-output/
+
+# Eclipse
+.settings/
+.classpath
+.project
+*.launch
+
+# OS / Logs
+.DS_Store
+Thumbs.db
+*.log
