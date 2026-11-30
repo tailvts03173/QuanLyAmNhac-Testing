@@ -27,11 +27,13 @@
 
 ### Giải thích chi tiết từng phần:
 - **`on: push / pull_request / workflow_dispatch`:** Tự động kích hoạt pipeline mỗi khi push code hoặc tạo Pull Request vào nhánh `main`/`master`; đồng thời hỗ trợ chạy thủ công từ tab Actions với tùy chọn `smoke_only`.
-- **`actions/checkout@v4`:** Tải toàn bộ source code từ repository về máy ảo GitHub (`ubuntu-latest`).
-- **`actions/setup-java@v4` (`java-version: '21'`, `cache: 'maven'`):** Cài JDK 21 và bật cache thư viện Maven giúp các lần chạy sau nhanh hơn.
+- **`actions/checkout@v7`:** Tải source code từ repository về máy ảo GitHub (`ubuntu-latest`).
+- **`actions/setup-java@v6` (`java-version: '21'`, `cache: 'maven'`):** Cài JDK 21 và bật cache thư viện Maven giúp các lần chạy sau nhanh hơn.
 - **`mvn -B test -Dgroups=smoke`:** Chạy riêng các test case quan trọng được gắn `@Tag("smoke")` (nhóm smoke).
 - **`mvn -B test`:** Chạy toàn bộ bộ Unit Test (20 test cases JUnit 5 + Mockito) khi không bật `smoke_only`.
-- **`actions/upload-artifact@v4` (`if: always()`):** Luôn đóng gói và tải thư mục báo cáo `target/surefire-reports/` (và `test-output/` nếu có) lên mục **Artifacts** của GitHub Actions, kể cả khi có test bị fail để tiện kiểm tra.
+- **ExtentReports + JUnit Platform Listener:** `reporting.ExtentReportListener` ghi nhận trạng thái từng JUnit 5 test và tạo báo cáo HTML tại `target/extent-reports/ExtentReport-JUnit.html`.
+- **`actions/upload-artifact@v7` (`if: always()`):** Tải các báo cáo Surefire, ExtentReports và thư mục TestNG (`test-output/`, nếu được tạo) lên mục **Artifacts** của GitHub Actions, kể cả khi test thất bại.
+- **`Verify Extent Report`:** Kiểm tra file Extent HTML đã được tạo sau khi bộ test chạy thành công.
 
 ---
 
