@@ -2,6 +2,8 @@
 
 Tài liệu đặc tả quy tắc nghiệp vụ trích xuất trực tiếp từ source code các Servlet/Controller và Entity/DAO của dự án `QuanLyAmNhac` (dùng làm ngữ cảnh RAG cho thiết kế Test Plan & Test Case).
 
+**Lưu ý về phạm vi Y2:** Tài liệu này mô tả quy tắc nghiệp vụ rộng hơn bộ Test Case Y2 cuối cùng. Các quy tắc `BR-03` (HomeServlet), `BR-07` (PlaylistServlet) và `BR-08` (AddSongServlet) được giữ làm ngữ cảnh tham khảo RAG; chúng không thuộc phạm vi của 20 Test Case Y2 trong `docs/test-plan-and-cases.md`. Điều này không đồng nghĩa các chức năng tương ứng bị loại khỏi source code ứng dụng.
+
 ---
 
 ## 1. Quản lý Tài khoản & Xác thực (`auth/`)
