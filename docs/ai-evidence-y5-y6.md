@@ -1,47 +1,135 @@
-# Minh chứng sử dụng AI – Giai đoạn Debug, GitHub Actions & Review (Y5 & Y6)
+# Minh chứng sử dụng AI – Debug, GitHub Actions & Review (Y5 và Y6)
+
+## Thông tin công cụ AI
+
+- **Công cụ do người học xác nhận:** Gemini.
+- **Model/phiên bản do người học cung cấp:** `Gemini 4 Hydrogen`.
+- **Lưu ý về tính xác minh:** Thông tin model được ghi theo xác nhận của người học; project chưa kèm ảnh model selector hoặc bản export cuộc trò chuyện.
 
 ---
 
-## 1. Xử lý lỗi & Debug (Log lỗi + Cách AI hỗ trợ)
+## 1. Xử lý lỗi & Debug
 
 ### Lỗi 1: `ConstraintViolationException` khi đăng ký trùng Email (`RegisterServlet`)
-- **Log lỗi:**
-  `ERROR: Violation of UNIQUE KEY constraint 'UQ__Users__AB6E616486C23F2F'. Cannot insert duplicate key in object 'dbo.Users'.`
-- **Cách AI hỗ trợ:** Phân tích stack trace tại `RegisterServlet.doPost(RegisterServlet.java:55)` và phát hiện servlet chỉ kiểm tra trùng `username` (`dao.exists(username)`) mà bỏ sót kiểm tra trùng `email`. AI đề xuất dùng `dao.findByEmail(email.trim())` kiểm tra trước khi gọi `dao.create(user)` và thêm vùng hiển thị `${message}` vào `user/register.jsp`.
 
-### Lỗi 2: `Could not find artifact com.poly:Acc:jar:0.0.1-SNAPSHOT` khi chạy Maven
-- **Log lỗi:**
-  `Could not resolve dependencies for project com.poly:QuanLyAmNhac:war:0.0.1-SNAPSHOT: Could not find artifact com.poly:Acc:jar:0.0.1-SNAPSHOT`
-- **Cách AI hỗ trợ:** Quét toàn bộ thư mục `src/` xác nhận không có file nào import `com.poly:Acc`, sau đó gỡ dependency thừa khỏi `pom.xml` để Maven và GitHub Actions build thành công.
+- **Log lỗi được lưu trong hồ sơ:**
+  `ERROR: Violation of UNIQUE KEY constraint ... Cannot insert duplicate key in object 'dbo.Users'.`
+- **Hỗ trợ AI được ghi nhận:** Phân tích stack trace tại `RegisterServlet.doPost(...)`, phát hiện cần kiểm tra email trùng trước khi tạo user. Hướng xử lý được ghi nhận là gọi kiểm tra email trong DAO trước `dao.create(user)` và hiển thị thông báo nghiệp vụ trên trang đăng ký.
+- **Phần người học cần đối chiếu:** Kiểm tra code cuối và Test Case `TC_RG_03` để xác nhận xử lý trùng email.
 
-### Lỗi 3: Selenium `ElementClickInterceptedException` & `StaleElementReferenceException`
-- **Log lỗi:**
-  `element click intercepted: Element is not clickable at point (1218, 1746)` và `stale element reference` ở `.error`.
-- **Cách AI hỗ trợ:** Phát hiện `admin/users.jsp` thiếu `<input type="hidden" name="action">` khi lưu user, đồng thời dùng `scroll-behavior: smooth` gây lệch tọa độ click của Selenium. AI cập nhật `UserCrudPage` dùng `scrollIntoView({behavior: 'instant'})` + JS click, và thêm `.ignoring(StaleElementReferenceException.class)` ở `LoginPage`.
+### Lỗi 2: Maven không tìm thấy dependency `com.poly:Acc`
+
+- **Log lỗi được lưu trong hồ sơ:**
+  `Could not find artifact com.poly:Acc:jar:0.0.1-SNAPSHOT`.
+- **Hỗ trợ AI được ghi nhận:** Đối chiếu dependency trong `pom.xml` với source và loại bỏ dependency nội bộ không được sử dụng, giúp Maven resolve dependency.
+
+### Lỗi 3: Selenium `ElementClickInterceptedException` và `StaleElementReferenceException`
+
+- **Log lỗi được lưu trong hồ sơ:**
+  `element click intercepted` và `stale element reference`.
+- **Hỗ trợ AI được ghi nhận:** Rà soát thao tác trên trang quản trị, hộp thoại xác nhận xóa và cách tìm phần tử; các điều chỉnh được mô tả trong `ai-evidence-y4.md` và các Page Object cuối cùng.
+
+### Lỗi 4: Selenium `TimeoutException` trong `testAdminCrudUser()` – minh chứng mới
+
+**Log lỗi ban đầu người học cung cấp:**
+
+```text
+[FAIL] testAdminCrudUser
+org.openqa.selenium.TimeoutException:
+Expected condition failed: waiting for url to contain "/home".
+Current url: "http://localhost:8080/QuanLyAmNhac/login"
+(tried for 10 second(s) with 500 milliseconds interval)
+```
+
+Vị trí được log chỉ ra: `MusicWebSeleniumTest.java:96`.
+
+**Quá trình kiểm tra được ghi nhận:**
+
+1. Kiểm tra SQL Server cho username `admin`; truy vấn trả về một bản ghi có `id = 1`, `username = admin`, `role = ADMIN`.
+2. Người học xác nhận đăng nhập thủ công bằng tài khoản ADMIN trên website thành công.
+3. Trong `MusicWebSeleniumTest`, code đọc tài khoản qua `System.getProperty("adminUser", "admin")` và `System.getProperty("adminPass", "123")`. Khi không truyền system property, mật khẩu mặc định là `123`, có thể không trùng mật khẩu thực tế đang dùng.
+4. Người học chạy lại Maven với system properties `adminUser` và `adminPass` được đặt bằng thông tin ADMIN thực tế (mật khẩu không được ghi vào tài liệu này).
+
+**Kết quả sau khi truyền đúng tham số:**
+
+```text
+[PASS] testRegisterSuccess
+[PASS] testLoginSuccess
+[PASS] testLoginFailWrongPassword
+[PASS] testAdminCrudUser
+
+Tests run: 4, Failures: 0, Errors: 0, Skipped: 0
+BUILD SUCCESS
+```
+
+- **Thời điểm log thành công:** `2026-12-05 19:19:47 +07:00`.
+- **Thời gian test:** 15.56 giây.
+- **Kết luận dựa trên lần chạy:** Việc truyền đúng `adminUser` và `adminPass` giúp bài kiểm thử CRUD đăng nhập bằng tài khoản ADMIN và hoàn tất; không lưu mật khẩu hoặc thông tin bí mật vào minh chứng.
+
+**Ghi chú về prompt:** Hồ sơ project không lưu nguyên văn một prompt riêng cho lần debug này. Phần trên ghi lại log, các bước kiểm tra và kết quả thực tế được thể hiện trong cuộc trao đổi; không trình bày một câu prompt tái dựng như thể đó là bản gốc.
 
 ---
 
-## 2. Viết GitHub Actions (File YAML + Giải thích)
+## 2. Viết GitHub Actions – YAML và giải thích
 
-**File cấu hình:** `.github/workflows/ci.yml`
+**File cấu hình:** `.github/workflows/ci.yml`.
 
-### Giải thích chi tiết từng phần:
-- **`on: push / pull_request / workflow_dispatch`:** Tự động kích hoạt pipeline mỗi khi push code hoặc tạo Pull Request vào nhánh `main`/`master`; đồng thời hỗ trợ chạy thủ công từ tab Actions với tùy chọn `smoke_only`.
-- **`actions/checkout@v7`:** Tải source code từ repository về máy ảo GitHub (`ubuntu-latest`).
-- **`actions/setup-java@v6` (`java-version: '21'`, `cache: 'maven'`):** Cài JDK 21 và bật cache thư viện Maven giúp các lần chạy sau nhanh hơn.
-- **`mvn -B test -Dgroups=smoke`:** Chạy riêng các test case quan trọng được gắn `@Tag("smoke")` (nhóm smoke).
-- **`mvn -B test`:** Chạy toàn bộ bộ Unit Test (20 test cases JUnit 5 + Mockito) khi không bật `smoke_only`.
-- **ExtentReports + JUnit Platform Listener:** `reporting.ExtentReportListener` ghi nhận trạng thái từng JUnit 5 test và tạo báo cáo HTML tại `target/extent-reports/ExtentReport-JUnit.html`.
-- **`actions/upload-artifact@v7` (`if: always()`):** Tải các báo cáo Surefire, ExtentReports và thư mục TestNG (`test-output/`, nếu được tạo) lên mục **Artifacts** của GitHub Actions, kể cả khi test thất bại.
-- **`Verify Extent Report`:** Kiểm tra file Extent HTML đã được tạo sau khi bộ test chạy thành công.
+Workflow hiện có các trigger `push`, `pull_request` và `workflow_dispatch`; hỗ trợ lựa chọn `smoke_only` khi chạy thủ công.
+
+### Các thành phần chính trong workflow hiện tại
+
+- `actions/checkout@v7`: checkout source code.
+- `actions/setup-java@v6`: cài JDK 21 và bật cache Maven.
+- `mvn -B test -Dgroups=smoke`: chạy nhóm smoke theo cấu hình test của project.
+- `mvn -B test`: chạy bước test đầy đủ khi không chọn chỉ chạy smoke.
+- `Verify Extent Report`: kiểm tra file `target/extent-reports/ExtentReport-JUnit.html` đã được tạo.
+- `actions/upload-artifact@v7`: upload các thư mục báo cáo Surefire, ExtentReports và `test-output/` (nếu có) lên GitHub Actions Artifacts, kể cả khi job thất bại (`if: always()`).
+
+### Kết quả GitHub Actions được người học cung cấp
+
+- Workflow: `Improve CI pipeline with ExtentReports`.
+- Run: `#4`.
+- Commit: `b2d888b` trên branch `main`.
+- Trạng thái: `Success`.
+- Thời gian: `32s`.
+- Artifact: `test-reports`, dung lượng hiển thị `29.5 KB`.
+
+**Phạm vi cần nói chính xác khi bảo vệ:** Workflow hiện tại không kích hoạt Maven profile `ui` và không tự khởi động Tomcat/SQL Server để chạy Selenium. Vì vậy, Run #4 là bằng chứng cho pipeline test/report hiện được cấu hình; không dùng dấu xanh đó để khẳng định Selenium TestNG đã chạy trên GitHub Actions. Bộ Selenium Y4 đã được người học chạy riêng trên máy local và có kết quả 4/4 PASS như mục Debug/Y4.
+
+### Minh chứng nên lưu kèm
+
+- Bản `.github/workflows/ci.yml` từ commit `b2d888b`.
+- Ảnh Run #4 thể hiện `Success` và Artifact `test-reports`.
+- File HTML trong artifact để mở và trình bày khi bảo vệ.
 
 ---
 
-## 3. Tối ưu & Review (Danh sách đề xuất + Quyết định của bạn)
+## 3. Tối ưu & Review – đề xuất và quyết định
 
-| STT | Đề xuất cải tiến từ AI | Quyết định của bạn | Lý do |
-| :--- | :--- | :--- | :--- |
-| 1 | Xóa dependency trùng lặp (`mssql-jdbc`, `jakarta.mail`) và thư viện thừa `com.poly:Acc` trong `pom.xml` | **Chấp nhận & đã áp dụng** | Giúp `pom.xml` sạch sẽ và chạy được Maven CLI / GitHub Actions. |
-| 2 | Chuẩn hóa kiểm tra `session == null \|\| session.getAttribute("user") == null` ở tất cả Servlet | **Chấp nhận & đã áp dụng** | Tránh `NullPointerException` ở `PlaylistServlet`, `ProfileServlet`, `FavoriteServlet`. |
-| 3 | Tách `ApprovalServlet.doPost` dùng chung field `dao` thay vì `new SongDao()` cục bộ | **Chấp nhận & đã áp dụng** | Giúp Mockito inject mock để viết Unit Test được cho `doPost`. |
-| 4 | Mã hóa mật khẩu bằng BCrypt và đưa thông tin DB (`sa`/password) ra biến môi trường | **Ghi nhận, chưa áp dụng** | Để giữ tương thích dữ liệu cũ trong DB `MusicWeb` khi bảo vệ Assignment; sẽ áp dụng khi nâng cấp production. |
+Bảng dưới đây là các đề xuất và quyết định đã được ghi nhận trong hồ sơ project:
+
+| STT | Đề xuất cải tiến được ghi nhận | Quyết định | Lý do/ghi chú |
+|---|---|---|---|
+| 1 | Xóa dependency trùng lặp và dependency nội bộ không sử dụng trong `pom.xml`. | Chấp nhận và đã áp dụng. | Giúp Maven resolve dependency và build project. |
+| 2 | Chuẩn hóa kiểm tra session trước khi đọc thuộc tính user. | Chấp nhận và đã áp dụng ở các vị trí được ghi nhận. | Hạn chế `NullPointerException` khi chưa đăng nhập. |
+| 3 | Đưa DAO vào field có thể inject ở `ApprovalServlet` thay vì khởi tạo cục bộ trong method. | Chấp nhận và đã áp dụng. | Cho phép mock DAO khi viết Unit Test. |
+| 4 | Mã hóa mật khẩu bằng BCrypt và đưa thông tin DB ra biến môi trường. | Ghi nhận, chưa áp dụng trong phạm vi bản hiện tại. | Cần lập kế hoạch chuyển đổi tương thích dữ liệu cũ; không được hiểu là đã bảo mật xong thông tin cấu hình. |
+| 5 | Tạo báo cáo Extent HTML cho JUnit và upload báo cáo trong CI. | Đã bổ sung trong commit `b2d888b`; Run #4 thành công và có artifact. | Giúp lưu lại kết quả test để tải xuống, xem và trình bày. |
+| 6 | Không bật Selenium UI profile trên runner CI khi chưa chuẩn bị môi trường ứng dụng và database. | Chưa bật trong workflow hiện tại. | Selenium cần ứng dụng web và database hoạt động; Y4 đã được xác minh riêng trên máy local. |
+
+**Ghi chú về prompt Review:** Repository hiện lưu bảng đề xuất và quyết định, nhưng không lưu nguyên văn prompt review hoặc toàn bộ phản hồi Gemini. Không bổ sung một prompt suy đoán vào mục “prompt đã sử dụng”. Nếu có ảnh/export cuộc trò chuyện review, hãy lưu thêm làm phụ lục.
+
+---
+
+## 4. Tổng hợp mức độ hoàn thiện minh chứng Y6
+
+| Giai đoạn theo đề | Minh chứng hiện có | Phần còn nên lưu để hồ sơ chặt chẽ hơn |
+|---|---|---|
+| Thiết kế Test Case & Test Plan (Gen AI + RAG) | Prompt được ghi trong `ai-evidence-y2.md`, Business Rules, Test Plan và 20 Test Case cuối. | Ảnh/export Gemini thể hiện prompt, model và toàn văn output gốc. |
+| Viết Page Object & Test Script | Prompt, các khác biệt AI/final được mô tả, source code POM và kết quả Selenium 4/4 PASS. | Bản code gốc Gemini sinh ra hoặc ảnh/export chat để so sánh trực tiếp với code cuối. |
+| Xử lý lỗi & Debug | Log lỗi, kết quả phân tích, thay đổi được ghi nhận và lần chạy Selenium cuối 4/4 PASS. | Ảnh Console/log đầy đủ được lưu cùng hồ sơ nộp. |
+| Viết GitHub Actions | File YAML thực tế, giải thích, ảnh Run #4 Success và Artifact. | Giữ ảnh trang run và bản HTML tải từ artifact. |
+| Tối ưu & Review | Bảng đề xuất, quyết định chấp nhận/chưa áp dụng và lý do. | Ảnh/export prompt và phản hồi Review gốc nếu còn lưu. |
+
+**Kết luận trung thực:** Project đã có nội dung minh chứng cho cả 5 giai đoạn Y6. Tuy nhiên, các đoạn code AI gốc, toàn văn output gốc và một số prompt lịch sử chưa được lưu đầy đủ trong repository. Để chứng minh chặt chẽ yêu cầu “prompt + AI output + bản chỉnh sửa”, người học nên bổ sung ảnh chụp hoặc bản export Gemini thực tế; không dùng nội dung tái dựng để thay thế bằng chứng gốc.
+
