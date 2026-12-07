@@ -13,8 +13,9 @@ on:
         default: false
         type: boolean
 
+# contents: write để bot commit lại file Excel kết quả test
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-and-test:
@@ -32,15 +33,20 @@ jobs:
           distribution: 'temurin'
           cache: 'maven'
 
+      # continue-on-error: để các bước cập nhật Excel/upload report vẫn chạy khi test FAIL;
+      # build sẽ được đánh FAIL ở bước cuối "Fail build if tests failed".
       - name: Run Smoke Tests (group smoke)
+        id: smoke
+        continue-on-error: true
         run: mvn -B test -Dgroups=smoke
 
       - name: Run Full Unit Tests
+        id: full
         if: ${{ inputs.smoke_only != true }}
+        continue-on-error: true
         run: mvn -B test
 
       - name: Verify Extent Report
-        if: success()
         run: test -s target/extent-reports/ExtentReport-JUnit.html
 
       - name: Upload Test Reports to Artifacts
@@ -52,5 +58,20 @@ jobs:
             target/surefire-reports/
             target/extent-reports/
             test-output/
+            docs/QuanLyAmNhac_Test_Cases.xlsx
           if-no-files-found: warn
           retention-days: 14
+
+      # Chỉ commit khi push lên main (không commit trong pull_request).
+      # [skip ci] để tránh workflow tự kích hoạt lại vô hạn.
+      - name: Commit updated Test Case Excel
+        if: always() && github.event_name == 'push'
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add docs/QuanLyAmNhac_Test_Cases.xlsx
+          git diff --cached --quiet || (git commit -m "chore: auto-update test case results [skip ci]" && git push)
+
+      - name: Fail build if tests failed
+        if: steps.smoke.outcome == 'failure' || steps.full.outcome == 'failure'
+        run: exit 1
