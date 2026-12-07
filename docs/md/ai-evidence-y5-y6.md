@@ -94,6 +94,20 @@ Workflow hiện có các trigger `push`, `pull_request` và `workflow_dispatch`;
 - Thời gian: `32s`.
 - Artifact: `test-reports`, dung lượng hiển thị `29.5 KB`.
 
+### Run #5 – cập nhật tài liệu AI Evidence
+
+- Workflow: `Complete Y6 AI evidence documentation`.
+- Run: `#5` (Run ID: `47519853595`).
+- Commit: `141d9d2` trên branch `main`.
+- Sự kiện: `push`.
+- Thời điểm hiển thị trên GitHub: `05/12/2026, 19:28 (GMT+7)`.
+- Trạng thái: `Success`.
+- Thời gian hiển thị trên GitHub: `23s`.
+- Link chạy: https://github.com/tailvts03173/QuanLyAmNhac-Testing/actions/runs/47519853595.
+- Minh chứng ảnh: `docs/evidence/github-actions/Run-05-Success.png`.
+
+Ảnh Run #5 do người học cung cấp xác nhận trạng thái Success, tên workflow, commit, branch và thời gian chạy. Ảnh này không mở chi tiết phần Artifacts. Vì vậy, dung lượng artifact `test-reports` 29.5 KB được ghi nhận riêng theo ảnh chi tiết Run #4 (`Run-04-Artifact.png`), không gán nhầm thành dung lượng đã xác minh của Run #5.
+
 **Phạm vi cần nói chính xác khi bảo vệ:** Workflow hiện tại không kích hoạt Maven profile `ui` và không tự khởi động Tomcat/SQL Server để chạy Selenium. Vì vậy, Run #4 là bằng chứng cho pipeline test/report hiện được cấu hình; không dùng dấu xanh đó để khẳng định Selenium TestNG đã chạy trên GitHub Actions. Bộ Selenium Y4 đã được người học chạy riêng trên máy local và có kết quả 4/4 PASS như mục Debug/Y4.
 
 ### Minh chứng nên lưu kèm
@@ -133,3 +147,12 @@ Bảng dưới đây là các đề xuất và quyết định đã được ghi
 
 **Kết luận trung thực:** Project đã có nội dung minh chứng cho cả 5 giai đoạn Y6. Tuy nhiên, các đoạn code AI gốc, toàn văn output gốc và một số prompt lịch sử chưa được lưu đầy đủ trong repository. Để chứng minh chặt chẽ yêu cầu “prompt + AI output + bản chỉnh sửa”, người học nên bổ sung ảnh chụp hoặc bản export Gemini thực tế; không dùng nội dung tái dựng để thay thế bằng chứng gốc.
 
+
+## 5. Vị trí minh chứng Run #4/Run #5 trong gói nộp
+
+- `docs/evidence/github-actions/Run-05-Success.png`: ảnh trang All workflows, ghi nhận Run #5 `Complete Y6 AI evidence documentation`, commit `141d9d2`, Success, 23 giây. Link trực tiếp: https://github.com/tailvts03173/QuanLyAmNhac-Testing/actions/runs/47519853595.
+- `docs/evidence/github-actions/Run-04-Artifact.png`: ảnh trang Summary Run #4, ghi nhận artifact `test-reports` 29.5 KB. Không dùng ảnh Run #4 để khẳng định dung lượng artifact của Run #5.
+
+## 6. Lưu ý bảo mật cấu hình trong gói nộp
+
+Gói ZIP sạch đã loại bỏ Git history và thay credential hard-code trong cấu hình database/email bằng biến môi trường. Thiết lập cần thiết được mô tả trong `README.md`. Đây là thay đổi bảo mật trong bản ZIP đóng gói; người học cần áp dụng/kiểm tra tương tự trên bản làm việc và repository trước khi tiếp tục push.
