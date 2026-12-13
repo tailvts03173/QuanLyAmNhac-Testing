@@ -2,6 +2,8 @@ package ui;
 
 import static org.testng.Assert.*;
 
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.time.Duration;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.chrome.ChromeDriver;
@@ -9,6 +11,7 @@ import org.openqa.selenium.chrome.ChromeOptions;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.WebDriverWait;
 import org.testng.ITestResult;
+import org.testng.SkipException;
 import org.testng.annotations.*;
 import pages.LoginPage;
 import pages.RegisterPage;
@@ -27,6 +30,9 @@ public class MusicWebSeleniumTest {
         baseUrl = System.getProperty("baseUrl", "http://localhost:8080/QuanLyAmNhac");
         boolean headless = Boolean.parseBoolean(System.getProperty("headless", "false"));
 
+        // Kiểm tra web app đã chạy chưa TRƯỚC khi mở Chrome, tránh lỗi ERR_CONNECTION_REFUSED khó hiểu
+        assertServerIsUp(baseUrl);
+
         ChromeOptions options = new ChromeOptions();
         if (headless) {
             options.addArguments("--headless=new", "--no-sandbox", "--disable-dev-shm-usage");
@@ -38,6 +44,20 @@ public class MusicWebSeleniumTest {
         long ts = System.currentTimeMillis();
         testUsername = "sel_" + ts;
         testEmail = "sel_" + ts + "@example.com";
+    }
+
+    private void assertServerIsUp(String url) {
+        try {
+            HttpURLConnection c = (HttpURLConnection) new URL(url + "/login").openConnection();
+            c.setConnectTimeout(3000);
+            c.setReadTimeout(5000);
+            c.getResponseCode(); // bất kỳ mã HTTP nào cũng chứng tỏ server đang chạy
+            c.disconnect();
+        } catch (Exception e) {
+            throw new SkipException("Không kết nối được tới " + url
+                    + " -> hãy khởi động Tomcat + SQL Server và deploy QuanLyAmNhac trước khi chạy Selenium. ("
+                    + e.getClass().getSimpleName() + ")");
+        }
     }
 
     @AfterMethod(alwaysRun = true)
